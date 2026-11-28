@@ -8,7 +8,7 @@ var USUARIO_INICIAL = {
   nombre: "Ash Ketchum",
   pin: "1234",
   cuenta: "0987654321",
-  saldo: 0,
+  saldo: 500,    //Correccion: saldo inicial a 500 en lugar de 000 FG
 };
 
 // Crea los datos del usuario la primera vez que se entra al cajero
@@ -18,14 +18,17 @@ function inicializarUsuario() {
   }
 }
 
+// Lee el usuario guardado en LocalStorage y lo convierte de JSON a objeto
 function obtenerUsuario() {
   return JSON.parse(localStorage.getItem(CLAVE_USUARIO));
 }
 
+// Convierte el usuario a JSON y lo guarda en LocalStorage
 function guardarUsuario(usuario) {
   localStorage.setItem(CLAVE_USUARIO, JSON.stringify(usuario));
 }
 
+// Compara el PIN ingresado con el PIN guardado del usuario
 function validarPin(pinIngresado) {
   return pinIngresado === obtenerUsuario().pin;
 }
@@ -47,11 +50,14 @@ function registrarMovimiento(tipo, monto, detalle) {
   var usuario = obtenerUsuario();
   var movimientos = obtenerMovimientos();
 
+  // El depósito suma, el retiro y el pago restan; la consulta no cambia el saldo
   if (tipo === "deposito") {
     usuario.saldo = usuario.saldo + monto;
-  } else {
+  } else if (tipo !== "consulta") {
     usuario.saldo = usuario.saldo - monto;
   }
+  // Redondea a 2 decimales para evitar errores de punto flotante (ej. 0.1 + 0.2)
+  usuario.saldo = Math.round(usuario.saldo * 100) / 100;
 
   var movimiento = {
     folio: movimientos.length + 1,

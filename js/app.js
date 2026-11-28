@@ -67,6 +67,7 @@ function formatearMonto(valor) {
 function nombreMovimiento(tipo) {
   if (tipo === "deposito") return "Depósito";
   if (tipo === "retiro") return "Retiro";
+  if (tipo === "consulta") return "Consulta de saldo";
   return "Pago de servicios";
 }
 
@@ -153,7 +154,7 @@ function configurarLogin() {
 // Detalle que se guarda con cada movimiento según su tipo
 function detalleOperacion(tipo, form) {
   if (tipo === "deposito") {
-    return "Depósito en ventanilla";
+    return "Depósito en cajero";
   }
   if (tipo === "retiro") {
     return "Retiro en cajero";
@@ -223,11 +224,21 @@ function configurarOperaciones() {
 
 function configurarBotonSaldo() {
   var boton = document.getElementById("check-balance");
-  boton.addEventListener("click", function () {
-    swal("Saldo disponible", "Tu saldo actual es " + formatearMonto(obtenerSaldo()) + ".", "info");
-  });
-}
-
+boton.addEventListener("click", function () {
+    // La consulta se registra como transacción (monto 0) para el historial y la gráfica
+    var movimiento = registrarMovimiento("consulta", 0, "Saldo: " + formatearMonto(obtenerSaldo()));
+    dibujarTabla();
+    swal({
+      title: "Saldo disponible",
+      text: "Tu saldo actual es " + formatearMonto(movimiento.saldo) + ".",
+      icon: "info",
+      buttons: ["Cerrar", "Descargar comprobante (PDF)"],
+    }).then(function (descargar) {
+      if (descargar) {
+        generarComprobante(movimiento);
+      }});
+       });
+      }
 // ===== Datos del usuario y tabla de movimientos =====
 
 function actualizarSaldo() {
@@ -251,6 +262,7 @@ function crearFila(movimiento) {
   var fila = document.createElement("tr");
   var esDeposito = movimiento.tipo === "deposito";
   var monto = (esDeposito ? "+" : "−") + formatearMonto(movimiento.monto);
+  if (movimiento.tipo === "consulta") monto = "—";
   fila.innerHTML =
     "<td>" + nombreMovimiento(movimiento.tipo) + "<small>" + movimiento.detalle + "</small></td>" +
     "<td>" + movimiento.fecha + " · " + movimiento.hora + "</td>" +
@@ -266,14 +278,28 @@ function dibujarTabla() {
   var movimientos = obtenerMovimientos();
   cuerpo.innerHTML = "";
 
+var filtro = document.getElementById("filtro");
+  if (filtro !== null && filtro.value !== "todos") {
+    movimientos = movimientos.filter(function (m) {
+      return m.tipo === filtro.value;
+    });
+  }
+
   if (movimientos.length === 0) {
     cuerpo.innerHTML =
-      '<tr><td colspan="5" class="vacio">Todavía no has realizado movimientos en esta cuenta.</td></tr>';
+          '<tr><td colspan="5" class="vacio">No hay movimientos para mostrar.</td></tr>';
     return;
   }
   for (var i = 0; i < movimientos.length; i++) {
     cuerpo.appendChild(crearFila(movimientos[i]));
   }
+}
+
+// Vuelve a dibujar la tabla cada vez que se cambia el filtro del historial
+function configurarFiltro() {
+  var filtro = document.getElementById("filtro");
+  if (filtro === null) return;
+  filtro.addEventListener("change", dibujarTabla);
 }
 
 // Un solo oyente en la tabla para todos los botones de comprobante
@@ -378,6 +404,8 @@ function configurarGrafico() {
   var montoDep = 0;
   var montoRet = 0;
   var montoPag = 0;
+  var cantCon = 0;
+  var montoCon = 0;
   for (var i = 0; i < movimientos.length; i++) {
     if (movimientos[i].tipo === "deposito") {
       cantDep++;
@@ -385,6 +413,8 @@ function configurarGrafico() {
     } else if (movimientos[i].tipo === "retiro") {
       cantRet++;
       montoRet += movimientos[i].monto;
+    } else if (movimientos[i].tipo === "consulta") {
+      cantCon++;
     } else {
       cantPag++;
       montoPag += movimientos[i].monto;
@@ -393,8 +423,8 @@ function configurarGrafico() {
   document.getElementById("total-in").textContent = formatearMonto(totales.entradas);
   document.getElementById("total-out").textContent = formatearMonto(totales.salidas);
   document.getElementById("total-count").textContent = totales.cantidad;
-  actualizarLeyenda([cantDep, cantRet, cantPag], [montoDep, montoRet, montoPag]);
-  dibujarGrafica(cantDep, cantRet, cantPag);
+  actualizarLeyenda([cantDep, cantRet, cantPag, cantCon], [montoDep, montoRet, montoPag, montoCon]);
+  dibujarGrafica(cantDep, cantRet, cantPag, cantCon);
 }
 
 // ===== Cerrar sesión =====

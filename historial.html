@@ -66,7 +66,18 @@
           </div>
           <span class="pill">Cuenta de ahorro · USD</span>
         </div>
-        <div class="section-head"><h2>Registrados en este navegador</h2></div>
+      <div class="section-head">
+          <h2>Registrados en este navegador</h2>
+          <!-- Filtro por tipo de transacción -->
+          <select id="filtro" class="form-control" style="max-width: 220px" aria-label="Filtrar por tipo">
+            <option value="todos">Todos los movimientos</option>
+            <option value="deposito">Depósitos</option>
+            <option value="retiro">Retiros</option>
+            <option value="pago">Pagos de servicios</option>
+            <option value="consulta">Consultas de saldo</option>
+          </select>
+        </div>
+        
         <div class="table-panel table-responsive">
           <table class="table">
             <thead>
